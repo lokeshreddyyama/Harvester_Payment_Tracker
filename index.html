@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Harvester Payment Tracker</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: 'Segoe UI', sans-serif; background: #f0f4f0; color: #222; }
+  header { background: linear-gradient(135deg, #2e7d32, #66bb6a); color: white; padding: 18px 24px; text-align: center; }
+  header h1 { font-size: 1.6rem; }
+  header p { font-size: 0.9rem; opacity: 0.85; margin-top: 4px; }
+  .container { max-width: 1100px; margin: 24px auto; padding: 0 16px; }
+  .card { background: white; border-radius: 12px; padding: 24px; margin-bottom: 24px; box-shadow: 0 2px 12px rgba(0,0,0,0.08); }
+  .card h2 { font-size: 1.1rem; color: #2e7d32; margin-bottom: 16px; border-bottom: 2px solid #e8f5e9; padding-bottom: 8px; }
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  @media(max-width:600px){ .form-grid { grid-template-columns: 1fr; } }
+  .form-group { display: flex; flex-direction: column; gap: 5px; }
+  .form-group label { font-size: 0.82rem; color: #555; font-weight: 600; }
+  .form-group input, .form-group textarea { padding: 9px 12px; border: 1.5px solid #ddd; border-radius: 8px; font-size: 0.95rem; outline: none; }
+  .form-group input:focus, .form-group textarea:focus { border-color: #2e7d32; }
+  .form-group textarea { resize: vertical; min-height: 60px; }
+  .btn { padding: 10px 22px; border: none; border-radius: 8px; cursor: pointer; font-size: 0.95rem; font-weight: 600; }
+  .btn-green { background: #2e7d32; color: white; }
+  .btn-gray { background: #eee; color: #444; }
+  .btn-red { background: #c62828; color: white; }
+  .btn-blue { background: #1565c0; color: white; }
+  .btn-sm { padding: 6px 12px; font-size: 0.82rem; border-radius: 6px; }
+  .btn-row { display: flex; gap: 10px; margin-top: 16px; flex-wrap: wrap; }
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 14px; margin-bottom: 24px; }
+  .stat-box { background: white; border-radius: 10px; padding: 16px; text-align: center; box-shadow: 0 2px 8px rgba(0,0,0,0.07); }
+  .stat-box .val { font-size: 1.5rem; font-weight: 700; color: #2e7d32; }
+  .stat-box .lbl { font-size: 0.78rem; color: #777; margin-top: 4px; }
+  .search-bar { display: flex; gap: 10px; margin-bottom: 16px; flex-wrap: wrap; }
+  .search-bar input { flex: 1; padding: 9px 14px; border: 1.5px solid #ddd; border-radius: 8px; font-size: 0.95rem; outline: none; min-width: 200px; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+  thead tr { background: #2e7d32; color: white; }
+  thead th { padding: 11px 10px; text-align: left; }
+  tbody tr { border-bottom: 1px solid #f0f0f0; }
+  tbody tr:hover { background: #f9fbe7; }
+  tbody td { padding: 10px; vertical-align: middle; }
+  .confirm-btn { border: 1.5px solid #ffcc80; border-radius: 6px; padding: 4px 10px; font-size: 0.78rem; cursor: pointer; font-weight: 600; background: #fff3e0; color: #e65100; }
+  .confirm-btn.paid { background: #e8f5e9; color: #2e7d32; border-color: #a5d6a7; }
+  .action-btns { display: flex; gap: 6px; }
+  .empty-state { text-align: center; padding: 40px; color: #aaa; }
+  .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.45); z-index: 100; align-items: center; justify-content: center; }
+  .modal-overlay.active { display: flex; }
+  .modal { background: white; border-radius: 14px; padding: 28px; width: 90%; max-width: 500px; }
+  .modal h3 { color: #2e7d32; margin-bottom: 16px; }
+  .table-wrap { overflow-x: auto; }
+  @media print { header,.card:first-of-type,.stats,.search-bar,.action-btns,.btn-row,.confirm-btn{display:none!important;} body{background:white;} }
+</style>
+</head>
+<body>
+<header>
+  <h1>🌾 Harvester Payment Tracker</h1>
+  <p>హార్వెస్టర్ చెల్లింపు నిర్వాహణ</p>
+</header>
+<div class="container">
+  <div class="stats">
+    <div class="stat-box"><div class="val" id="totalEntries">0</div><div class="lbl">Total Entries<br><span style="color:#aaa">మొత్తం నమోదులు</span></div></div>
+    <div class="stat-box"><div class="val" id="totalAmount">₹0</div><div class="lbl">Total Amount<br><span style="color:#aaa">మొత్తం మొత్తం</span></div></div>
+    <div class="stat-box"><div class="val" id="totalBalance" style="color:#e65100">₹0</div><div class="lbl">Balance Due<br><span style="color:#aaa">మిగిలిన బాకీ</span></div></div>
+    <div class="stat-box"><div class="val" id="totalPaid" style="color:#1565c0">0</div><div class="lbl">Paid Confirmed<br><span style="color:#aaa">నిర్ధారించిన చెల్లింపులు</span></div></div>
+  </div>
+  <div class="card">
+    <h2>➕ Add New Entry / కొత్త నమోదు జోడించు</h2>
+    <div class="form-grid">
+      <div class="form-group"><label>Name / పేరు</label><input type="text" id="inp_name" placeholder="Customer name"></div>
+      <div class="form-group"><label>Amount ₹ / మొత్తం</label><input type="number" id="inp_amount" placeholder="Total amount"></div>
+      <div class="form-group"><label>Balance ₹ / బాకీ మొత్తం</label><input type="number" id="inp_balance" placeholder="Remaining balance"></div>
+      <div class="form-group"><label>Address / చిరునామా</label><textarea id="inp_address" placeholder="Village, District"></textarea></div>
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-green" onclick="saveEntry()">💾 Save / సేవ్ చేయి</button>
+      <button class="btn btn-gray" onclick="clearForm()">✖ Clear / క్లియర్</button>
+    </div>
+  </div>
+  <div class="card">
+    <h2>📋 Payment Records / చెల్లింపు రికార్డులు</h2>
+    <div class="search-bar">
+      <input type="text" id="searchInput" placeholder="🔍 Search by name..." oninput="renderTable()">
+      <button class="btn btn-blue btn-sm" onclick="window.print()">🖨️ Print</button>
+      <button class="btn btn-green btn-sm" onclick="exportCSV()">📥 Download CSV</button>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>S.No</th><th>Name / పేరు</th><th>Amount / మొత్తం</th><th>Balance / బాకీ</th><th>Address / చిరునామా</th><th>Payment Status</th><th>Actions</th></tr></thead>
+        <tbody id="tableBody"></tbody>
+      </table>
+      <div class="empty-state" id="emptyState"><div style="font-size:3rem">🌾</div><div>No entries yet! / ఇంకా నమోదులు లేవు!</div></div>
+    </div>
+  </div>
+</div>
+<div class="modal-overlay" id="editModal">
+  <div class="modal">
+    <h3>✏️ Edit Entry / నమోదు సవరించు</h3>
+    <div class="form-grid">
+      <div class="form-group"><label>Name / పేరు</label><input type="text" id="edit_name"></div>
+      <div class="form-group"><label>Amount ₹</label><input type="number" id="edit_amount"></div>
+      <div class="form-group"><label>Balance ₹</label><input type="number" id="edit_balance"></div>
+      <div class="form-group"><label>Address / చిరునామా</label><textarea id="edit_address"></textarea></div>
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-green" onclick="saveEdit()">💾 Update</button>
+      <button class="btn btn-gray" onclick="closeModal()">Cancel / రద్దు</button>
+    </div>
+  </div>
+</div>
+<script>
+  let records = JSON.parse(localStorage.getItem('harvester_records') || '[]');
+  let editId = null;
+  function save() { localStorage.setItem('harvester_records', JSON.stringify(records)); }
+  function saveEntry() {
+    const name = document.getElementById('inp_name').value.trim();
+    const amount = parseFloat(document.getElementById('inp_amount').value) || 0;
+    const balance = parseFloat(document.getElementById('inp_balance').value) || 0;
+    const address = document.getElementById('inp_address').value.trim();
+    if (!name) { alert('Please enter a name / పేరు నమోదు చేయండి'); return; }
+    records.push({ id: Date.now(), name, amount, balance, address, paid: false, date: new Date().toLocaleDateString('en-IN') });
+    save(); clearForm(); renderTable(); updateStats();
+  }
+  function clearForm() { ['inp_name','inp_amount','inp_balance','inp_address'].forEach(id => document.getElementById(id).value = ''); }
+  function deleteEntry(id) {
+    if (!confirm('Delete? / తొలగించాలా?')) return;
+    records = records.filter(r => r.id !== id);
+    save(); renderTable(); updateStats();
+  }
+  function togglePaid(id) {
+    const r = records.find(r => r.id === id);
+    if (r) { r.paid = !r.paid; save(); renderTable(); updateStats(); }
+  }
+  function openEdit(id) {
+    const r = records.find(r => r.id === id); if (!r) return;
+    editId = id;
+    document.getElementById('edit_name').value = r.name;
+    document.getElementById('edit_amount').value = r.amount;
+    document.getElementById('edit_balance').value = r.balance;
+    document.getElementById('edit_address').value = r.address;
+    document.getElementById('editModal').classList.add('active');
+  }
+  function saveEdit() {
+    const r = records.find(r => r.id === editId); if (!r) return;
+    r.name = document.getElementById('edit_name').value.trim();
+    r.amount = parseFloat(document.getElementById('edit_amount').value) || 0;
+    r.balance = parseFloat(document.getElementById('edit_balance').value) || 0;
+    r.address = document.getElementById('edit_address').value.trim();
+    save(); closeModal(); renderTable(); updateStats();
+  }
+  function closeModal() { document.getElementById('editModal').classList.remove('active'); editId = null; }
+  function renderTable() {
+    const search = document.getElementById('searchInput').value.toLowerCase();
+    const filtered = records.filter(r => r.name.toLowerCase().includes(search));
+    document.getElementById('emptyState').style.display = filtered.length === 0 ? 'block' : 'none';
+    document.getElementById('tableBody').innerHTML = filtered.map((r,i) => `
+      <tr>
+        <td><strong>${i+1}</strong></td>
+        <td><strong>${r.name}</strong><br><span style="color:#aaa;font-size:0.75rem">${r.date}</span></td>
+        <td>₹${r.amount.toLocaleString('en-IN')}</td>
+        <td style="color:${r.balance>0?'#e65100':'#2e7d32'}"><strong>₹${r.balance.toLocaleString('en-IN')}</strong></td>
+        <td style="font-size:0.83rem">${r.address||'-'}</td>
+        <td><button class="confirm-btn ${r.paid?'paid':''}" onclick="togglePaid(${r.id})">${r.paid?'✅ Paid / చెల్లించారు':'⏳ Pending / పెండింగ్'}</button></td>
+        <td><div class="action-btns"><button class="btn btn-blue btn-sm" onclick="openEdit(${r.id})">✏️ Edit</button><button class="btn btn-red btn-sm" onclick="deleteEntry(${r.id})">🗑️ Delete</button></div></td>
+      </tr>`).join('');
+  }
+  function updateStats() {
+    document.getElementById('totalEntries').textContent = records.length;
+    document.getElementById('totalAmount').textContent = '₹'+records.reduce((s,r)=>s+r.amount,0).toLocaleString('en-IN');
+    document.getElementById('totalBalance').textContent = '₹'+records.reduce((s,r)=>s+r.balance,0).toLocaleString('en-IN');
+    document.getElementById('totalPaid').textContent = records.filter(r=>r.paid).length;
+  }
+  function exportCSV() {
+    const rows = [['S.No','Name','Amount','Balance','Address','Status','Date'],
+      ...records.map((r,i)=>[i+1,r.name,r.amount,r.balance,r.address,r.paid?'Paid':'Pending',r.date])];
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([rows.map(r=>r.map(v=>`"${v}"`).join(',')).join('\n')],{type:'text/csv'}));
+    a.download = 'harvester_payments.csv'; a.click();
+  }
+  document.getElementById('editModal').addEventListener('click', function(e){if(e.target===this)closeModal();});
+  renderTable(); updateStats();
+</script>
+</body>
+</html>
